@@ -5,6 +5,7 @@ go 1.27.0
 require (
 	google.golang.org/grpc v1.86.0
 	k8s.io/kubelet v0.38.0
+	tags.cncf.io/container-device-interface/specs-go v1.1.1
 )
 
 require (

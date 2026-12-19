@@ -32,6 +32,8 @@ spec:
             mountPath: /sys
           - name: dev
             mountPath: /dev
+          - name: cdi
+            mountPath: /var/run/cdi
       volumes:
         - name: dp
           hostPath:
@@ -42,4 +44,8 @@ spec:
         - name: dev
           hostPath:
             path: /dev
+        - name: cdi
+          hostPath:
+            path: /var/run/cdi
+            type: DirectoryOrCreate
 

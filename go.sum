@@ -18,3 +18,5 @@ google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fw
 google.golang.org/protobuf v1.36.12/go.mod h1:HTf+CrKn2C3g5S8VImy6tdcUvCska2kB7j23XfzDpco=
 k8s.io/kubelet v0.38.0 h1:CU7kp71kyqx68tSHXTii/lEoYepQSP8Pjkl0PgF271c=
 k8s.io/kubelet v0.38.0/go.mod h1:y8Mkf7l0r/ioXa8SN3ILRywi8ZuznOS2V4oek6a49zw=
+tags.cncf.io/container-device-interface/specs-go v1.1.1 h1:3xjaytilFeCBVFJsJTaT9uOFahoqJMVuYG7gYqi2+NY=
+tags.cncf.io/container-device-interface/specs-go v1.1.1/go.mod h1:BhJIkjjPh4qpys+qm4DAYtUyryaTDg9zris+AczXyws=

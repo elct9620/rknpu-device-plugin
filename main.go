@@ -13,28 +13,37 @@ func main() {
 
 	// A node without the NPU keeps the plugin idle rather than failing, since the
 	// DaemonSet runs on every arm64 node.
-	if !detectNPU() {
+	paths, ok := detectNPU()
+	if !ok {
 		<-ctx.Done()
 		return
 	}
 
-	NewServer(&Plugin{}).Run(ctx)
+	plugin := &Plugin{}
+	if err := WriteCDISpec(cdiSpecDir, paths); err != nil {
+		slog.Warn("CDI spec not written, non-root pods must add the NPU's group themselves", "error", err)
+	} else {
+		plugin.cdiDevice = cdiDeviceName
+		slog.Info("CDI spec written", "device", cdiDeviceName)
+	}
+
+	NewServer(plugin).Run(ctx)
 }
 
-func detectNPU() bool {
+func detectNPU() ([]string, bool) {
 	driverVersion, err := GetDriverVersion()
 	if err != nil {
 		slog.Error("NPU driver not loaded", "error", err)
-		return false
+		return nil, false
 	}
 	slog.Info("NPU driver loaded", "version", driverVersion)
 
 	paths, err := GetDevicePaths()
 	if err != nil {
 		slog.Error("NPU device not found", "error", err)
-		return false
+		return nil, false
 	}
 	slog.Info("NPU device found", "paths", paths)
 
-	return true
+	return paths, true
 }

@@ -11,6 +11,9 @@ var _ pluginapi.DevicePluginServer = &Plugin{}
 
 type Plugin struct {
 	pluginapi.UnimplementedDevicePluginServer
+
+	// cdiDevice is handed out with the nodes when its CDI spec is in place.
+	cdiDevice string
 }
 
 func (p *Plugin) GetDevicePluginOptions(ctx context.Context, e *pluginapi.Empty) (*pluginapi.DevicePluginOptions, error) {
@@ -59,6 +62,10 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 					HostPath:      path,
 					Permissions:   "rw",
 				})
+			}
+
+			if p.cdiDevice != "" {
+				car.CdiDevices = append(car.CdiDevices, &pluginapi.CDIDevice{Name: p.cdiDevice})
 			}
 		}
 

@@ -3,7 +3,7 @@ RKNPU Device Plugin
 
 A Kubernetes device plugin that exposes the Rockchip NPU as `rock-chips.com/rknpu`.
 
-It registers when the `rknpu` driver is loaded (`/sys/module/rknpu/version`) and hands the NPU's DRM nodes, found through `/dev/dri/by-path/platform-*.npu-*`, to the containers that request it.
+It registers when the `rknpu` driver is loaded (`/sys/module/rknpu/version`) and hands the NPU's DRM nodes, found through `/dev/dri/by-path/platform-*.npu-*`, to the containers that request it. It also writes a [CDI](https://tags.cncf.io/container-device-interface) spec to `/var/run/cdi` that adds the groups owning those nodes to the container.
 
 ## Deploy
 
@@ -13,7 +13,20 @@ kubectl apply -f k8s-ds-rknpu-dp.yml
 
 ## Usage
 
-Request the NPU in the container's limits. The RKNN runtime opens the NPU's card node, which belongs to the `video` group, so a non-root container needs that group:
+Request the NPU in the container's limits:
+
+```yaml
+spec:
+  containers:
+    - name: app
+      resources:
+        limits:
+          rock-chips.com/rknpu: 1
+```
+
+The RKNN runtime opens the NPU's card node, which belongs to the `video` group. A runtime with CDI enabled, such as containerd 2.0 or later (k3s included), adds that group to the container, so a non-root container needs nothing more.
+
+A runtime without CDI, such as containerd 1.7 by default, still mounts the nodes but leaves the group to the pod:
 
 ```yaml
 spec:
