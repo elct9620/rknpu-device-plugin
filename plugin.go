@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
+	"log/slog"
 
-	"github.com/golang/glog"
 	pluginapi "k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"
 )
 
@@ -46,7 +46,7 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 		car := &pluginapi.ContainerAllocateResponse{}
 
 		for _, id := range req.DevicesIds {
-			glog.Infof("Allocating device ID: %s", id)
+			slog.Info("allocating device", "id", id)
 
 			paths, err := GetDevicePaths()
 			if err != nil {

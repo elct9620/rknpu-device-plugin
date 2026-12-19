@@ -3,7 +3,6 @@ module github.com/elct9620/rknpu-device-plugin
 go 1.27.0
 
 require (
-	github.com/golang/glog v1.2.5
 	google.golang.org/grpc v1.86.0
 	k8s.io/kubelet v0.38.0
 )

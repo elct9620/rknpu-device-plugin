@@ -2,17 +2,12 @@ package main
 
 import (
 	"context"
-	"flag"
+	"log/slog"
 	"os/signal"
 	"syscall"
-
-	"github.com/golang/glog"
 )
 
 func main() {
-	flag.Parse()
-	defer glog.Flush()
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	defer stop()
 
@@ -29,17 +24,17 @@ func main() {
 func detectNPU() bool {
 	driverVersion, err := GetDriverVersion()
 	if err != nil {
-		glog.Errorf("failed to get driver version: %v", err)
+		slog.Error("NPU driver not loaded", "error", err)
 		return false
 	}
-	glog.Infof("NPU driver version: %s", driverVersion)
+	slog.Info("NPU driver loaded", "version", driverVersion)
 
 	paths, err := GetDevicePaths()
 	if err != nil {
-		glog.Errorf("NPU device not found: %v", err)
+		slog.Error("NPU device not found", "error", err)
 		return false
 	}
-	glog.Infof("NPU devices: %v", paths)
+	slog.Info("NPU device found", "paths", paths)
 
 	return true
 }

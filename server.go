@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
 	"time"
 
-	"github.com/golang/glog"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	pluginapi "k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"
@@ -51,7 +51,7 @@ func (s *Server) Run(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		glog.Warningf("serving again in %v: %v", s.retryWait, err)
+		slog.Warn("serving again", "after", s.retryWait, "error", err)
 
 		select {
 		case <-ctx.Done():
@@ -82,7 +82,7 @@ func (s *Server) serve(ctx context.Context) error {
 	if err := s.register(ctx); err != nil {
 		return err
 	}
-	glog.Infof("registered %s at %s", resourceName, socketPath)
+	slog.Info("registered with kubelet", "resource", resourceName, "socket", socketPath)
 
 	ticker := time.NewTicker(socketCheckEvery)
 	defer ticker.Stop()
