@@ -41,11 +41,9 @@ func (p *Plugin) ListAndWatch(e *pluginapi.Empty, s pluginapi.DevicePlugin_ListA
 
 func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*pluginapi.AllocateResponse, error) {
 	var response pluginapi.AllocateResponse
-	var car pluginapi.ContainerAllocateResponse
-	var dev *pluginapi.DeviceSpec
 
 	for _, req := range r.ContainerRequests {
-		car = pluginapi.ContainerAllocateResponse{}
+		car := &pluginapi.ContainerAllocateResponse{}
 
 		for _, id := range req.DevicesIds {
 			glog.Infof("Allocating device ID: %s", id)
@@ -56,17 +54,15 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 			}
 
 			for _, path := range paths {
-				dev = &pluginapi.DeviceSpec{
+				car.Devices = append(car.Devices, &pluginapi.DeviceSpec{
 					ContainerPath: path,
 					HostPath:      path,
 					Permissions:   "rw",
-				}
-
-				car.Devices = append(car.Devices, dev)
+				})
 			}
 		}
 
-		response.ContainerResponses = append(response.ContainerResponses, &car)
+		response.ContainerResponses = append(response.ContainerResponses, car)
 	}
 
 	return &response, nil

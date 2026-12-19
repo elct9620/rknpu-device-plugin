@@ -10,11 +10,12 @@ import (
 
 const (
 	driverVersionPath = "/sys/module/rknpu/version"
-	// The NPU's DRM nodes, found by the platform device rather than by number: the
-	// runtime opens the card node, and the numbers follow the order drivers load in.
-	npuDevicePattern = "/dev/dri/by-path/platform-*.npu-*"
-	npuDeviceID      = "rknpu0"
+	npuDeviceID       = "rknpu0"
 )
+
+// The NPU's DRM nodes, found by the platform device rather than by number: the
+// runtime opens the card node, and the numbers follow the order drivers load in.
+var npuDevicePattern = "/dev/dri/by-path/platform-*.npu-*"
 
 func GetDriverVersion() (string, error) {
 	version, err := os.ReadFile(driverVersionPath)
