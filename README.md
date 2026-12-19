@@ -47,3 +47,15 @@ stat -L -c '%g %G' /dev/dri/by-path/platform-*.npu-card
 ```
 
 No `privileged` is needed.
+
+## Uninstall
+
+```bash
+kubectl delete -f k8s-ds-rknpu-dp.yml
+```
+
+The CDI spec stays in `/var/run/cdi` on purpose: the kubelet restarts containers that hold the NPU with the CDI device they were given, so removing it would break them. `/var/run` is cleared at reboot; to remove it sooner, once no pod holds the NPU, run on the node:
+
+```bash
+rm /var/run/cdi/rock-chips.com-rknpu.json
+```

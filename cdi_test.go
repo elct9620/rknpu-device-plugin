@@ -70,6 +70,22 @@ func TestWriteCDISpecAddsTheNodesGroup(t *testing.T) {
 	}
 }
 
+func TestWriteCDISpecRemovesUnfinishedWrites(t *testing.T) {
+	dir := t.TempDir()
+	card, _ := nodeOwnedByGroup(t, dir, "card1")
+	leftover := filepath.Join(dir, ".rknpu-123.tmp")
+	if err := os.WriteFile(leftover, []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := WriteCDISpec(dir, []string{card}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(leftover); !os.IsNotExist(err) {
+		t.Fatal("unfinished write should be removed")
+	}
+}
+
 func TestWriteCDISpecRefusesMissingDirectory(t *testing.T) {
 	card, _ := nodeOwnedByGroup(t, t.TempDir(), "card1")
 	dir := filepath.Join(t.TempDir(), "cdi")

@@ -15,6 +15,8 @@ import (
 const (
 	cdiSpecDir  = "/var/run/cdi"
 	cdiSpecFile = "rock-chips.com-rknpu.json"
+	// Without a spec extension, so the runtime never loads a partial write.
+	cdiTempPattern = ".rknpu-*.tmp"
 )
 
 // cdiDeviceName is the NPU's fully-qualified CDI name, as Allocate hands it to the runtime.
@@ -27,9 +29,21 @@ var cdiDeviceName = resourceName + "=" + npuDeviceID
 // The spec directory must already exist: it is the host's directory mounted into
 // the plugin, and writing into a directory the runtime cannot see would make it
 // fail every container that requests the NPU.
+//
+// The spec is never removed. The kubelet restarts a container with the CDI
+// devices it was allocated, without asking the plugin again, so the spec must
+// outlive the plugin for as long as any pod holds the NPU, plugin updates
+// included. It lives on a tmpfs and is rewritten on every start.
 func WriteCDISpec(dir string, paths []string) error {
 	if _, err := os.Stat(dir); err != nil {
 		return fmt.Errorf("CDI spec directory unavailable: %w", err)
+	}
+
+	// Left by a write that never finished; the runtime ignores them, but nothing else will clean them.
+	if leftovers, err := filepath.Glob(filepath.Join(dir, cdiTempPattern)); err == nil {
+		for _, leftover := range leftovers {
+			os.Remove(leftover)
+		}
 	}
 
 	gids, err := deviceGIDs(paths)
@@ -82,10 +96,9 @@ func deviceGIDs(paths []string) ([]uint32, error) {
 	return gids, nil
 }
 
-// writeFileAtomic replaces the file in one step, so the runtime never reads a
-// partial spec. The temporary name lacks a spec extension for the runtime to load.
+// writeFileAtomic replaces the file in one step, so the runtime never reads a partial spec.
 func writeFileAtomic(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".rknpu-*.tmp")
+	tmp, err := os.CreateTemp(filepath.Dir(path), cdiTempPattern)
 	if err != nil {
 		return fmt.Errorf("failed to write CDI spec: %w", err)
 	}
