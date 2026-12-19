@@ -1,0 +1,36 @@
+RKNPU Device Plugin
+===
+
+A Kubernetes device plugin that exposes the Rockchip NPU as `rock-chips.com/rknpu`.
+
+It registers when the `rknpu` driver is loaded (`/sys/module/rknpu/version`) and hands the NPU's DRM nodes, found through `/dev/dri/by-path/platform-*.npu-*`, to the containers that request it.
+
+## Deploy
+
+```bash
+kubectl apply -f k8s-ds-rknpu-dp.yml
+```
+
+## Usage
+
+Request the NPU in the container's limits. The RKNN runtime opens the NPU's card node, which belongs to the `video` group, so a non-root container needs that group:
+
+```yaml
+spec:
+  securityContext:
+    runAsUser: 65534
+    supplementalGroups: [44] # video on Debian and Ubuntu
+  containers:
+    - name: app
+      resources:
+        limits:
+          rock-chips.com/rknpu: 1
+```
+
+The group id comes from the node's OS. Debian and Ubuntu fix `video` at 44; on other systems, read it on the node:
+
+```bash
+stat -L -c '%g %G' /dev/dri/by-path/platform-*.npu-card
+```
+
+No `privileged` is needed.
