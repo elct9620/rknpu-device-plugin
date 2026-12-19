@@ -48,6 +48,24 @@ stat -L -c '%g %G' /dev/dri/by-path/platform-*.npu-card
 
 No `privileged` is needed.
 
+## Sharing
+
+By default one container holds the NPU. To let several share it, set `RKNPU_REPLICAS` on the plugin; the node then offers that many `rock-chips.com/rknpu`:
+
+```yaml
+env:
+  - name: RKNPU_REPLICAS
+    value: "3"
+```
+
+The `rknpu` driver queues each inference on one of the NPU's cores (three on the RK3588), and with `RKNN_NPU_CORE_AUTO` it picks the core with the fewest queued tasks, so containers spread across the cores on their own. Replicas only decide how many containers may hold the NPU at once:
+
+- A container may request one replica; more add no capacity, and the plugin refuses them.
+- An inference runs to completion once it starts, so a long one delays others on the same core.
+- Containers share the NPU's memory mappings, so they are not isolated from each other. Share the NPU only between workloads that trust each other.
+
+Loading a model (`rknn_init`) costs far more than an idle NPU, so keep a model loaded in a long-running container and run it per request, rather than starting a container per request.
+
 ## Uninstall
 
 ```bash

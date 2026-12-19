@@ -21,6 +21,10 @@ spec:
       containers:
       - image: ghcr.io/elct9620/rknpu-device-plugin
         name: rknpu-dp-cntr
+        env:
+          # How many containers may share the NPU at once
+          - name: RKNPU_REPLICAS
+            value: "1"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

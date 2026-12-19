@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	pluginapi "k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"
@@ -14,6 +15,22 @@ type Plugin struct {
 
 	// cdiDevice is handed out with the nodes when its CDI spec is in place.
 	cdiDevice string
+	// replicas is how many containers may hold the NPU at once; zero means one.
+	replicas int
+}
+
+// deviceIDs lists one device per replica. A single replica keeps the NPU's own
+// ID, so allocations recorded before replicas existed stay valid.
+func (p *Plugin) deviceIDs() []string {
+	if p.replicas <= 1 {
+		return []string{npuDeviceID}
+	}
+
+	ids := make([]string, p.replicas)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("%s-%d", npuDeviceID, i)
+	}
+	return ids
 }
 
 func (p *Plugin) GetDevicePluginOptions(ctx context.Context, e *pluginapi.Empty) (*pluginapi.DevicePluginOptions, error) {
@@ -25,11 +42,9 @@ func (p *Plugin) PreStartContainer(ctx context.Context, r *pluginapi.PreStartCon
 }
 
 func (p *Plugin) ListAndWatch(e *pluginapi.Empty, s pluginapi.DevicePlugin_ListAndWatchServer) error {
-	devices := []*pluginapi.Device{
-		{
-			ID:     npuDeviceID,
-			Health: pluginapi.Healthy,
-		},
+	var devices []*pluginapi.Device
+	for _, id := range p.deviceIDs() {
+		devices = append(devices, &pluginapi.Device{ID: id, Health: pluginapi.Healthy})
 	}
 
 	if err := s.Send(&pluginapi.ListAndWatchResponse{Devices: devices}); err != nil {
@@ -47,6 +62,11 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 
 	for _, req := range r.ContainerRequests {
 		car := &pluginapi.ContainerAllocateResponse{}
+
+		// Every replica is the same NPU, so a second one adds no capacity.
+		if len(req.DevicesIds) > 1 {
+			return nil, fmt.Errorf("requested %d of %s, but each container may hold one: replicas share the same NPU", len(req.DevicesIds), resourceName)
+		}
 
 		for _, id := range req.DevicesIds {
 			slog.Info("allocating device", "id", id)
