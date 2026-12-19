@@ -24,7 +24,7 @@ func (p *Plugin) PreStartContainer(ctx context.Context, r *pluginapi.PreStartCon
 func (p *Plugin) ListAndWatch(e *pluginapi.Empty, s pluginapi.DevicePlugin_ListAndWatchServer) error {
 	devices := []*pluginapi.Device{
 		{
-			ID:     devicePath,
+			ID:     npuDeviceID,
 			Health: pluginapi.Healthy,
 		},
 	}
@@ -47,13 +47,20 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 		for _, id := range req.DevicesIDs {
 			glog.Infof("Allocating device ID: %s", id)
 
-			dev = &pluginapi.DeviceSpec{
-				ContainerPath: id,
-				HostPath:      id,
-				Permissions:   "rw",
+			paths, err := GetDevicePaths()
+			if err != nil {
+				return nil, err
 			}
 
-			car.Devices = append(car.Devices, dev)
+			for _, path := range paths {
+				dev = &pluginapi.DeviceSpec{
+					ContainerPath: path,
+					HostPath:      path,
+					Permissions:   "rw",
+				}
+
+				car.Devices = append(car.Devices, dev)
+			}
 		}
 
 		response.ContainerResponses = append(response.ContainerResponses, &car)

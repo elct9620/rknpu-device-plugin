@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-
 	"github.com/golang/glog"
 	"github.com/kubevirt/device-plugin-manager/pkg/dpm"
 )
@@ -22,10 +20,12 @@ func main() {
 	glog.Infof("NPU driver version: %s", driverVersion)
 
 	go func() {
-		if _, err := os.Stat(devicePath); os.IsNotExist(err) {
-			glog.Errorf("NPU device not found: %s", devicePath)
+		paths, err := GetDevicePaths()
+		if err != nil {
+			glog.Errorf("NPU device not found: %v", err)
 			return
 		}
+		glog.Infof("NPU devices: %v", paths)
 
 		lister.ResUpdateChan <- dpm.PluginNameList{"rknpu"}
 	}()
