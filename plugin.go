@@ -4,13 +4,13 @@ import (
 	"context"
 
 	"github.com/golang/glog"
-	"github.com/kubevirt/device-plugin-manager/pkg/dpm"
 	pluginapi "k8s.io/kubelet/pkg/apis/deviceplugin/v1beta1"
 )
 
-var _ dpm.PluginInterface = &Plugin{}
+var _ pluginapi.DevicePluginServer = &Plugin{}
 
 type Plugin struct {
+	pluginapi.UnimplementedDevicePluginServer
 }
 
 func (p *Plugin) GetDevicePluginOptions(ctx context.Context, e *pluginapi.Empty) (*pluginapi.DevicePluginOptions, error) {
@@ -29,11 +29,14 @@ func (p *Plugin) ListAndWatch(e *pluginapi.Empty, s pluginapi.DevicePlugin_ListA
 		},
 	}
 
-	s.Send(&pluginapi.ListAndWatchResponse{Devices: devices})
-
-	for {
-		select {}
+	if err := s.Send(&pluginapi.ListAndWatchResponse{Devices: devices}); err != nil {
+		return err
 	}
+
+	// The device list never changes, so the stream stays open until the kubelet
+	// closes it or the server stops.
+	<-s.Context().Done()
+	return nil
 }
 
 func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*pluginapi.AllocateResponse, error) {
@@ -44,7 +47,7 @@ func (p *Plugin) Allocate(ctx context.Context, r *pluginapi.AllocateRequest) (*p
 	for _, req := range r.ContainerRequests {
 		car = pluginapi.ContainerAllocateResponse{}
 
-		for _, id := range req.DevicesIDs {
+		for _, id := range req.DevicesIds {
 			glog.Infof("Allocating device ID: %s", id)
 
 			paths, err := GetDevicePaths()
